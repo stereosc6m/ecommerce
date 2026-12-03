@@ -1,6 +1,6 @@
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, Field, ConfigDict, EmailStr
 from decimal import Decimal
-
+from datetime import datetime
 
 class CategoryCreate(BaseModel):
     """
@@ -53,5 +53,50 @@ class Product(BaseModel):
     stock: int = Field(..., description="Количество товара на складе")
     category_id: int = Field(..., description="ID категории")
     is_active: bool = Field(..., description="Активность товара")
+    rating: Decimal = Field(..., description="Рейтинг товара", ge=1, le=5, decimal_places=2)
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class UserCreate(BaseModel):
+    email: EmailStr = Field(description="Email пользователя")
+    password: str = Field(min_length=8, description="Пароль (минимум 8 символов)")
+    role: str = Field(default="buyer", pattern="^(buyer|seller|admin)$", description="Роль: 'buyer' или 'seller'")
+
+
+class User(BaseModel):
+    id: int
+    email: EmailStr
+    is_active: bool
+    role: str
+    model_config = ConfigDict(from_attributes=True)
+
+
+class Review(BaseModel):
+    """
+    Модель для ответа с данными отзыва.
+    """
+    id: int
+    user_id: int
+    product_id: int = Field(description='ID продукта')
+    comment: str = Field(description='Комментарий')
+    comment_date: datetime = Field(description='Дата создания отзыва')
+    grade: int = Field(description='Оценка по пятибальной шкале')
+    is_active: bool = Field(
+        description='Состояние отзыва (активен/деактивирован)'
+    )
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ReviewCreate(BaseModel):
+    """
+    Модель для создания отзыва.
+    """
+    product_id: int = Field(description='ID продукта')
+    comment: str | None = Field(description='Комментарий', default=None)
+    grade: int = Field(description='Оценка по пятибальной шкале', ge=1, le=5)
+
+
+class RefreshTokenRequest(BaseModel):
+    refresh_token: str
